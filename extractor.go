@@ -437,8 +437,18 @@ func match(r io.Reader) (io.Reader, types.Type, error) {
 // if the resulting path points outside of 'parent'.
 func safeJoin(parent, subdir string) (string, error) {
 	res := filepath.Join(parent, subdir)
+	// filepath.Join cleans its result, so compare it with the cleaned parent:
+	// otherwise a location like "." or "./out" never matches as a prefix.
+	parent = filepath.Clean(parent)
 	if !strings.HasSuffix(parent, string(os.PathSeparator)) {
 		parent += string(os.PathSeparator)
+	}
+	if parent == "."+string(os.PathSeparator) {
+		// filepath.Join(".", x) has no "./" prefix: reject only what climbs out.
+		if res == "." || res == ".." || strings.HasPrefix(res, ".."+string(os.PathSeparator)) {
+			return res, errors.Errorf("unsafe path join: '%s' with '%s'", parent, subdir)
+		}
+		return res, nil
 	}
 	if !strings.HasPrefix(res, parent) {
 		return res, errors.Errorf("unsafe path join: '%s' with '%s'", parent, subdir)

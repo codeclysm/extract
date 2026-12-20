@@ -32,4 +32,12 @@ func TestSafeJoin(t *testing.T) {
 	ko("/path/", "../pathpath")
 	ko("/path/subdir", "../pathpath")
 	ko("/path/subdir/", "../pathpath")
+
+	ok(".", "more/path")
+	ok("./", "more/path")
+	ok("./path", "more/path")
+	ok("path/../path", "more/path")
+	ko(".", "..")
+	ko(".", "../pathpath")
+	ko("./path", "../pathpath")
 }
